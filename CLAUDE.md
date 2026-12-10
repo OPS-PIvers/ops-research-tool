@@ -567,6 +567,18 @@ These supersede or refine the spec — apply them before defaulting to plan text
   "Highlights: X / N" line in the Docs sidebar; a "12 of the 30 highlights your teacher
   wants" note in the My research summary. The extension is
   untouched (its sidebar only holds the current page's highlights).
+  **2026-12-10:** the combined "Primary/Secondary 2/8" chip is split into
+  **Primary · Secondary · Not marked** chips, and two optional project-level
+  minimums join (**`minPrimarySources`** / **`minSecondarySources`**,
+  `computePrimarySecondaryProgress_` → `primarySecondary` on dashboard rows +
+  the drill-down). With a minimum the chip reads "1 of 3 primary"; without,
+  "Primary 1". "Not marked N" (or "All marked") is the old classification gap
+  and still drives the completion %; the minimums never do. A minimum set
+  with marking "Not required" still shows the two count chips. Also surfaced
+  in the drill-down Completion block, the Docs sidebar ("Primary sources: X /
+  N") and the My research summary. Extension untouched (it only reads the
+  per-source requirements). Existing data needs no migration: every source
+  already stores `primarySecondary`.
   Headless: `node apps-script/test/requirements.node.test.js`. Set at project creation AND editable afterward via
   **`consoleUpdateProjectRequirements`** (staff-gated like archive). The single
   parser is **`parseProjectRequirements_`** ([`62_aggregator.js`](apps-script/src/62_aggregator.js),
