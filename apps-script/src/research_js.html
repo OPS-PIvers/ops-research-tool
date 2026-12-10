@@ -361,8 +361,9 @@ function render_() {
   else renderHighlights_();
 }
 
-// "2 of 4 sources ready · your teacher wants 5 sources · 12 of the 30
-// highlights your teacher wants". Hidden when the
+// "2 of 4 sources ready · your teacher wants 5 sources · 1 of the 3 primary
+// sources your teacher wants · 12 of the 30 highlights your teacher wants".
+// Hidden when the
 // project asks for nothing.
 function renderSummary_() {
   const req = state.requirements || {};
@@ -374,6 +375,13 @@ function renderSummary_() {
   if (req.minSources && state.sources.length < req.minSources) {
     parts.push('your teacher wants ' + req.minSources + ' source' + (req.minSources === 1 ? '' : 's'));
   }
+  [['primary', req.minPrimarySources], ['secondary', req.minSecondarySources]].forEach(([kind, min]) => {
+    if (!min) return;
+    const have = state.sources.filter((s) => s.primarySecondary === kind).length;
+    if (have < min) {
+      parts.push(have + ' of the ' + min + ' ' + kind + ' source' + (min === 1 ? '' : 's') + ' your teacher wants');
+    }
+  });
   if (req.minTotalHighlights && state.highlights.length < req.minTotalHighlights) {
     parts.push(state.highlights.length + ' of the ' + req.minTotalHighlights + ' highlight' + (req.minTotalHighlights === 1 ? '' : 's')
       + ' your teacher wants');

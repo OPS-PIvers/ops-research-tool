@@ -500,7 +500,8 @@ function openCreateProjectModal_() {
     schoolYear: defaultSchoolYear_(),
     bundleId: '',
     memberClasses: [],
-    requirements: { minSources: '', minTotalHighlights: '', minHighlightsPerSource: '', minDistinctCategories: '',
+    requirements: { minSources: '', minTotalHighlights: '', minPrimarySources: '', minSecondarySources: '',
+                    minHighlightsPerSource: '', minDistinctCategories: '',
                     requireCitation: true, requireClassification: true, requireAnnotation: true },
   };
 
@@ -765,7 +766,7 @@ function makeField_(labelText, control) {
 
 /**
  * Builds the optional-requirements fieldset bound to a `req` object
- * ({minSources, minTotalHighlights, minHighlightsPerSource, minDistinctCategories, requireCitation,
+ * ({minSources, minTotalHighlights, minPrimarySources, minSecondarySources, minHighlightsPerSource, minDistinctCategories, requireCitation,
  * requireClassification, requireAnnotation}).
  * Shared by the create modal and the edit modal. Blank number input = unset.
  */
@@ -810,6 +811,8 @@ function buildRequirementsFields_(req) {
     wrap.appendChild(f);
   };
   numField('Min sources', 'minSources');
+  numField('Min primary sources', 'minPrimarySources');
+  numField('Min secondary sources', 'minSecondarySources');
   numField('Min total highlights (all sources)', 'minTotalHighlights');
   numField('Min highlights per source', 'minHighlightsPerSource');
   numField('Min distinct categories per source', 'minDistinctCategories', 5);
@@ -834,7 +837,7 @@ function buildRequirementsFields_(req) {
     wrap.appendChild(makeField_(label, btn));
   };
   toggle('Citation', 'requireCitation');
-  toggle('Primary/Secondary', 'requireClassification');
+  toggle('Every source marked primary or secondary', 'requireClassification');
   toggle('Annotation', 'requireAnnotation');
   return wrap;
 }
@@ -1034,6 +1037,8 @@ function openEditRequirementsModal_() {
   const editReq = {
     minSources: r.minSources == null ? '' : r.minSources,
     minTotalHighlights: r.minTotalHighlights == null ? '' : r.minTotalHighlights,
+    minPrimarySources: r.minPrimarySources == null ? '' : r.minPrimarySources,
+    minSecondarySources: r.minSecondarySources == null ? '' : r.minSecondarySources,
     minHighlightsPerSource: r.minHighlightsPerSource == null ? '' : r.minHighlightsPerSource,
     minDistinctCategories: r.minDistinctCategories == null ? '' : r.minDistinctCategories,
     requireCitation: r.requireCitation !== false,
@@ -2257,9 +2262,32 @@ function requiredDims_(requirements) {
   const r = requirements || {};
   return [
     { key: 'citation',       label: 'Citation',          long: 'Citation',          verb: 'have a citation',                on: r.requireCitation !== false },
-    { key: 'classification', label: 'Primary/Secondary', long: 'Primary/Secondary', verb: 'are marked primary or secondary', on: r.requireClassification !== false },
+    { key: 'classification', label: 'Not marked',        long: 'Marked primary or secondary', verb: 'are marked primary or secondary', on: r.requireClassification !== false },
     { key: 'annotation',     label: 'Annotation',        long: 'Annotation',        verb: 'have an annotation',             on: r.requireAnnotation !== false },
   ].filter((d) => d.on);
+}
+
+/**
+ * Primary and Secondary count chips. "2 of 3 primary" against the project's
+ * minimum when it sets one, else a plain "Primary 2". Rendered in the
+ * Primary/Secondary slot whenever the project requires marking or sets either
+ * minimum. A row from before the split (stale cache) carries no counts: skip.
+ */
+function appendPrimarySecondaryChips_(wrap, row, reqs) {
+  const ps = row && row.primarySecondary;
+  if (!ps) return;
+  [['primary', 'Primary', reqs.minPrimarySources],
+   ['secondary', 'Secondary', reqs.minSecondarySources]].forEach(([key, label, min]) => {
+    const have = ps[key] || 0;
+    const noun = key + ' source' + (have === 1 ? '' : 's');
+    if (min) {
+      const status = have >= min ? 'good' : (have === 0 ? 'neutral' : (have * 2 >= min ? 'warn' : 'bad'));
+      wrap.appendChild(reqChip_(have + ' of ' + min + ' ' + key, status,
+        have + ' ' + noun + '; the project asks for ' + min));
+    } else {
+      wrap.appendChild(reqChip_(label + ' ' + have, have > 0 ? 'good' : 'neutral', have + ' ' + noun));
+    }
+  });
 }
 
 function buildRequirementsCell_(gaps, row, requirements) {
@@ -2269,7 +2297,7 @@ function buildRequirementsCell_(gaps, row, requirements) {
   gaps = gaps || {};
   const total = (row && row.sourceCount) || 0;
 
-  // Fixed order — Sources · Highlights · Evidence · Citation · Primary/Secondary · Annotation. Every chip that applies
+  // Fixed order — Sources · Highlights · Evidence · Citation · Primary · Secondary · Not marked · Annotation. Every chip that applies
   // to the project ALWAYS renders (color encodes status: green met / amber
   // partial / red behind / gray nothing-yet), so the chips line up in the same
   // slots when scanning down the column. Completed ones stay in place, green.
@@ -2306,9 +2334,27 @@ function buildRequirementsCell_(gaps, row, requirements) {
   }
 
   // Per-source completion dimensions — shown as done/total unless the teacher
-  // removed that dimension from the project.
+  // removed that dimension from the project. Primary/Secondary is split into
+  // Primary · Secondary · Not marked chips. With marking not required, a
+  // primary or secondary minimum still shows the two count chips in that slot.
+  const psTargets = !!(reqs.minPrimarySources || reqs.minSecondarySources);
   requiredDims_(reqs).forEach((dim) => {
     const missing = gaps[dim.key] || 0;
+    if (dim.key === 'annotation' && reqs.requireClassification === false && psTargets) {
+      appendPrimarySecondaryChips_(wrap, row, reqs);
+    }
+    if (dim.key === 'classification') {
+      appendPrimarySecondaryChips_(wrap, row, reqs);
+      // Sources not yet marked either way. Counted the other way round from
+      // the rest (missing, not done), so all-marked reads "All marked".
+      const st = total === 0 ? 'neutral'
+               : (missing === 0 ? 'good' : (missing <= 3 ? 'warn' : 'bad'));
+      wrap.appendChild(reqChip_(
+        total > 0 && missing === 0 ? 'All marked' : 'Not marked ' + missing,
+        st,
+        missing + ' of ' + total + ' source' + (total === 1 ? '' : 's') + ' not marked primary or secondary yet'));
+      return;
+    }
     const done = Math.max(0, total - missing);
     const status = total === 0 ? 'neutral'
                  : (missing === 0 ? 'good'
@@ -2318,6 +2364,10 @@ function buildRequirementsCell_(gaps, row, requirements) {
       status,
       done + ' of ' + total + ' source' + (total === 1 ? '' : 's') + ' ' + dim.verb));
   });
+  // Marking and annotation both off: the count chips go last.
+  if (reqs.requireClassification === false && reqs.requireAnnotation === false && psTargets) {
+    appendPrimarySecondaryChips_(wrap, row, reqs);
+  }
 
   return wrap;
 }
@@ -2732,7 +2782,8 @@ function buildSourceCard_(s) {
   meta.appendChild(cnt);
   const flags = document.createElement('span');
   flags.className = 'dd-source-card__flags';
-  requiredDims_(agg).forEach((dim) => {
+  // The classification chip above already says Primary / Secondary / Not marked yet.
+  requiredDims_(agg).filter((dim) => dim.key !== 'classification').forEach((dim) => {
     flags.appendChild(makeFlagChip_(dim.label, s.completionFlags[dim.key]));
   });
   meta.appendChild(flags);
@@ -2966,6 +3017,9 @@ function buildDrillCompletion_(comp, requirements) {
   if (sp && sp.minSources) counts.push({ label: 'Sources', have: sp.sourceCount, min: sp.minSources });
   const hp = requirements && requirements.highlightsProgress;
   if (hp && hp.minTotalHighlights) counts.push({ label: 'Highlights', have: hp.highlightCount, min: hp.minTotalHighlights });
+  const ps = requirements && requirements.primarySecondary;
+  if (ps && ps.minPrimarySources) counts.push({ label: 'Primary sources', have: ps.primary, min: ps.minPrimarySources });
+  if (ps && ps.minSecondarySources) counts.push({ label: 'Secondary sources', have: ps.secondary, min: ps.minSecondarySources });
   if (!dims.length && !counts.length) {
     const none = document.createElement('div');
     none.className = 'dd-unclassified';

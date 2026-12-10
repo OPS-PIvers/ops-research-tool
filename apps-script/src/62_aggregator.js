@@ -27,6 +27,8 @@ function parseProjectRequirements_(project) {
   return {
     minSources:             posInt(raw.minSources),
     minTotalHighlights:     posInt(raw.minTotalHighlights),
+    minPrimarySources:      posInt(raw.minPrimarySources),
+    minSecondarySources:    posInt(raw.minSecondarySources),
     minHighlightsPerSource: posInt(raw.minHighlightsPerSource),
     minDistinctCategories:  cats === null ? null : Math.min(cats, 5),
     requireCitation:        raw.requireCitation === false ? false : true,
@@ -40,7 +42,8 @@ function parseProjectRequirements_(project) {
  *
  *   aggregateStudent_(sources, highlights, bundle [, requirements])
  *     → { categoryMix, sourceCount, highlightCount, completion, gaps,
- *          sourcesProgress, highlightsProgress, evidenceDepth, lastActivity }
+ *          sourcesProgress, highlightsProgress, primarySecondary, evidenceDepth,
+ *          lastActivity }
  *
  * `categoryMix` preserves bundle order so the dashboard stack-bar always
  * paints categories in the same slot regardless of insertion order.
@@ -56,6 +59,7 @@ function aggregateStudent_(sources, highlights, bundle, requirements) {
     gaps: computeGaps_(sources),
     sourcesProgress: computeSourcesProgress_(sources, req),
     highlightsProgress: computeHighlightsProgress_(highlights, req),
+    primarySecondary: computePrimarySecondaryProgress_(sources, req),
     // Row payload: rollup only (omit perSource to keep the dashboard response small).
     evidenceDepth: {
       targetSet: depth.targetSet,
@@ -79,6 +83,7 @@ function aggregateStudentDetail_(sources, highlights, bundle, projectCreatedAt, 
     completion: computeCompletion_(sources),
     sourcesProgress: computeSourcesProgress_(sources, req),
     highlightsProgress: computeHighlightsProgress_(highlights, req),
+    primarySecondary: computePrimarySecondaryProgress_(sources, req),
     // Drill-down: full per-source list so the viewer can annotate each source.
     evidenceDepth: computeEvidenceDepth_(sources, highlights, req),
     requireCitation: req.requireCitation,
@@ -236,6 +241,27 @@ function computeHighlightsProgress_(highlights, requirements) {
     minTotalHighlights: min,
     highlightCount: highlights.length,
     meets: min ? highlights.length >= min : true,
+  };
+}
+
+/**
+ * Primary and secondary source counts, each against its optional minimum
+ * (minPrimarySources / minSecondarySources). `unmarked` = sources not yet
+ * marked either way (the same count as gaps.classification). Pure.
+ */
+function computePrimarySecondaryProgress_(sources, requirements) {
+  const req = requirements || {};
+  const c = computeSourceCounts_(sources);
+  const minP = req.minPrimarySources || null;
+  const minS = req.minSecondarySources || null;
+  return {
+    primary: c.primary,
+    secondary: c.secondary,
+    unmarked: c.unset,
+    minPrimarySources: minP,
+    minSecondarySources: minS,
+    meetsPrimary: minP ? c.primary >= minP : true,
+    meetsSecondary: minS ? c.secondary >= minS : true,
   };
 }
 

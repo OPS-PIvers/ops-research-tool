@@ -81,5 +81,39 @@ console.log('minTotalHighlights:');
   check('drill-down carries it', det.highlightsProgress.meets === true && det.highlightsProgress.minTotalHighlights === 2);
 }
 
+console.log('minPrimarySources / minSecondarySources:');
+{
+  const d = S.parseProjectRequirements_({});
+  check('parse defaults null', d.minPrimarySources === null && d.minSecondarySources === null);
+  const r = req({ minPrimarySources: 3, minSecondarySources: '2' });
+  check('parse 3 / 2', r.minPrimarySources === 3 && r.minSecondarySources === 2);
+  const v = S.validateRequirementsInput_({ minPrimarySources: '3', minSecondarySources: '' });
+  check('validate "3" → 3, blank omitted', v.minPrimarySources === 3 && v.minSecondarySources === undefined);
+  check('validate 0 omitted', S.validateRequirementsInput_({ minSecondarySources: 0 }).minSecondarySources === undefined);
+  let threw = false; try { S.validateRequirementsInput_({ minPrimarySources: 'some' }); } catch (e) { threw = true; }
+  check('validate rejects non-numeric', threw);
+  const src = [
+    { sourceId: 'a', primarySecondary: 'primary' },
+    { sourceId: 'b', primarySecondary: 'secondary' },
+    { sourceId: 'c', primarySecondary: 'secondary' },
+    { sourceId: 'd', primarySecondary: 'unset' },
+    { sourceId: 'e' },
+  ];
+  const p = S.computePrimarySecondaryProgress_(src, req({ minPrimarySources: 2, minSecondarySources: 2 }));
+  check('counts 1 / 2 / 2 unmarked', p.primary === 1 && p.secondary === 2 && p.unmarked === 2);
+  check('primary 1 of 2 → not met', p.meetsPrimary === false);
+  check('secondary 2 of 2 → met', p.meetsSecondary === true);
+  const none = S.computePrimarySecondaryProgress_(src, S.parseProjectRequirements_({}));
+  check('no targets → inert', none.meetsPrimary && none.meetsSecondary && none.minPrimarySources === null);
+  check('unmarked matches gaps.classification', p.unmarked === S.computeGaps_(src).classification);
+  const agg = S.aggregateStudent_(src, [], null, req({ minPrimarySources: 2 }));
+  check('dashboard row carries it', agg.primarySecondary.primary === 1 && agg.primarySecondary.meetsPrimary === false);
+  check('legacy undefined reqs → inert', S.aggregateStudent_(src, [], null).primarySecondary.meetsPrimary === true);
+  const det = S.aggregateStudentDetail_(src, [], null, '', req({ minSecondarySources: 3 }));
+  check('drill-down carries it', det.primarySecondary.secondary === 2 && det.primarySecondary.meetsSecondary === false);
+  check('completion % unchanged by targets',
+    S.computeCompletionSummary_(src, req({ minPrimarySources: 5 })).percent === S.computeCompletionSummary_(src, req({})).percent);
+}
+
 if (failures) { console.error(failures + ' failure(s)'); process.exit(1); }
 console.log('all passed');

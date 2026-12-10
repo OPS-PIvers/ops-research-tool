@@ -556,7 +556,8 @@ function render() {
 
 // Overall progress lines at the top of the source list: "Sources: X / N" when
 // the project sets minSources, "Highlights: X / N" when it sets
-// minTotalHighlights (total across every source). Returns null when neither is
+// minTotalHighlights (total across every source), "Primary sources: X / N" /
+// "Secondary sources: X / N" when it sets those minimums. Returns null when none is
 // set, so the list is unchanged for no-requirements projects. Each line is
 // emphasized while under target.
 function renderSourcesProgress_() {
@@ -570,6 +571,12 @@ function renderSourcesProgress_() {
     lines.push(el);
   };
   if (req.minSources) line('Sources', state.sources.length, req.minSources);
+  if (req.minPrimarySources) {
+    line('Primary sources', state.sources.filter((s) => s.primarySecondary === 'primary').length, req.minPrimarySources);
+  }
+  if (req.minSecondarySources) {
+    line('Secondary sources', state.sources.filter((s) => s.primarySecondary === 'secondary').length, req.minSecondarySources);
+  }
   if (req.minTotalHighlights) line('Highlights', state.highlights.length, req.minTotalHighlights);
   if (!lines.length) return null;
   if (lines.length === 1) return lines[0];

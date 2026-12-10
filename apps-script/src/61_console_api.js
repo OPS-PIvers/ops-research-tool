@@ -181,6 +181,8 @@ function validateRequirementsInput_(raw) {
   };
   const ms = intField(raw.minSources, 'Min sources');                          if (ms !== undefined) out.minSources = ms;
   const mt = intField(raw.minTotalHighlights, 'Min total highlights');         if (mt !== undefined) out.minTotalHighlights = mt;
+  const mp = intField(raw.minPrimarySources, 'Min primary sources');          if (mp !== undefined) out.minPrimarySources = mp;
+  const mq = intField(raw.minSecondarySources, 'Min secondary sources');      if (mq !== undefined) out.minSecondarySources = mq;
   const mh = intField(raw.minHighlightsPerSource, 'Min highlights per source'); if (mh !== undefined) out.minHighlightsPerSource = mh;
   const mc = intField(raw.minDistinctCategories, 'Min distinct categories', 5); if (mc !== undefined) out.minDistinctCategories = mc;
   out.requireCitation = raw.requireCitation === false ? false : true;
@@ -579,6 +581,7 @@ function computeDashboardParallel_(project, scopedClasses, bundle) {
       completion:     agg.completion,
       sourcesProgress: agg.sourcesProgress,
       highlightsProgress: agg.highlightsProgress,
+      primarySecondary: agg.primarySecondary,
       evidenceDepth:   agg.evidenceDepth,
       gaps:           agg.gaps,
       lastActivity:   agg.lastActivity,
@@ -601,6 +604,7 @@ function computeDashboardParallel_(project, scopedClasses, bundle) {
       completion:     agg.completion,
       sourcesProgress: agg.sourcesProgress,
       highlightsProgress: agg.highlightsProgress,
+      primarySecondary: agg.primarySecondary,
       evidenceDepth:   agg.evidenceDepth,
       gaps:           agg.gaps,
       lastActivity:   agg.lastActivity,
@@ -657,6 +661,7 @@ function computeDashboardSerial_(project, scopedClasses, bundle) {
       completion:     agg.completion,
       sourcesProgress: agg.sourcesProgress,
       highlightsProgress: agg.highlightsProgress,
+      primarySecondary: agg.primarySecondary,
       evidenceDepth:   agg.evidenceDepth,
       gaps:           agg.gaps,
       lastActivity:   agg.lastActivity,
@@ -687,6 +692,7 @@ function computeDashboardSerial_(project, scopedClasses, bundle) {
         completion:     agg.completion,
         sourcesProgress: agg.sourcesProgress,
         highlightsProgress: agg.highlightsProgress,
+        primarySecondary: agg.primarySecondary,
         evidenceDepth:   agg.evidenceDepth,
         gaps:           agg.gaps,
         lastActivity:   agg.lastActivity,
