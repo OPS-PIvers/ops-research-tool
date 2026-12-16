@@ -445,6 +445,8 @@ function createGroupSheet_(project, classFolder, name, groupId, rosterEntries) {
   ensureHeaders_(getTab_(ss, TABS.GROUP_MEMBERS), HEADERS.GROUP_MEMBERS);
   ensureHeaders_(getTab_(ss, TABS.SOURCES),       HEADERS.SOURCES);
   ensureHeaders_(getTab_(ss, TABS.HIGHLIGHTS),    HEADERS.HIGHLIGHTS);
+  ensurePlainTextTab_(getTab_(ss, TABS.SOURCES),    HEADERS.SOURCES.length);
+  ensurePlainTextTab_(getTab_(ss, TABS.HIGHLIGHTS), HEADERS.HIGHLIGHTS.length);
 
   // Meta — see spec §6.2 for column repurposing.
   appendRow_(getTab_(ss, TABS.META), HEADERS.META, {
@@ -553,6 +555,8 @@ function copyMemberRowsIntoGroup_(groupSpreadsheet, studentSpreadsheet) {
     const fromTab = studentSpreadsheet.getSheetByName(tabName);
     if (!fromTab) return;
     const toTab = getTab_(groupSpreadsheet, tabName);
+    ensurePlainTextTab_(fromTab, headers.length);
+    ensurePlainTextTab_(toTab, headers.length);
     const existingRows = readAllAsObjects_(toTab, headers);
     const fromRows = readAllAsObjects_(fromTab, headers);
     if (tabName === TABS.SOURCES && existingRows.length) {
@@ -565,15 +569,15 @@ function copyMemberRowsIntoGroup_(groupSpreadsheet, studentSpreadsheet) {
         if (i === undefined) return;
         const merged = fillBlankSourceFields_(existingRows[i], r);
         if (!merged) return;
-        toTab.getRange(i + 2, 1, 1, headers.length)
-          .setValues([headers.map((h) => merged[h] === undefined ? '' : merged[h])]);
+        setPlainTextValues_(toTab.getRange(i + 2, 1, 1, headers.length),
+          [headers.map((h) => merged[h] === undefined ? '' : merged[h])]);
         out.sourcesMerged = (out.sourcesMerged || 0) + 1;
       });
     }
     const rows = rowsNotYetIn_(fromRows, keyCol, existingRows.map((r) => r[keyCol]));
     if (rows.length === 0) return;
     const matrix = rows.map((row) => headers.map((h) => row[h] === undefined ? '' : row[h]));
-    toTab.getRange(toTab.getLastRow() + 1, 1, matrix.length, headers.length).setValues(matrix);
+    setPlainTextValues_(toTab.getRange(toTab.getLastRow() + 1, 1, matrix.length, headers.length), matrix);
     if (tabName === TABS.SOURCES) out.sourcesCopied += rows.length;
     else                          out.highlightsCopied += rows.length;
   });
@@ -792,6 +796,8 @@ function withGroupLock_(fn) {
  */
 function reconstructSoloFromGroup_(project, groupSpreadsheet, email) {
   const e = String(email).toLowerCase();
+  ensurePlainTextTab_(getTab_(groupSpreadsheet, TABS.HIGHLIGHTS), HEADERS.HIGHLIGHTS.length);
+  ensurePlainTextTab_(getTab_(groupSpreadsheet, TABS.SOURCES), HEADERS.SOURCES.length);
   const allHl = readAllAsObjects_(getTab_(groupSpreadsheet, TABS.HIGHLIGHTS), HEADERS.HIGHLIGHTS);
   const myHl = allHl.filter((h) => String(h.createdByEmail).toLowerCase() === e);
   const needSrc = {};
@@ -807,8 +813,8 @@ function reconstructSoloFromGroup_(project, groupSpreadsheet, email) {
   const solo = findOrCreateSoloSheet_(e, project);  // SOLO core — bypasses group routing
   const srcTab = getTab_(solo, TABS.SOURCES);
   const hlTab  = getTab_(solo, TABS.HIGHLIGHTS);
-  mySrc.forEach((s) => upsertByKey_(srcTab, HEADERS.SOURCES, 'sourceId', s));
-  myHl.forEach((h) => upsertByKey_(hlTab, HEADERS.HIGHLIGHTS, 'highlightId', h));
+  mySrc.forEach((s) => upsertTextRowByKey_(srcTab, HEADERS.SOURCES, 'sourceId', s));
+  myHl.forEach((h) => upsertTextRowByKey_(hlTab, HEADERS.HIGHLIGHTS, 'highlightId', h));
   return { sources: mySrc.length, highlights: myHl.length, soloId: solo.getId() };
 }
 

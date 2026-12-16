@@ -1010,6 +1010,16 @@ These supersede or refine the spec — apply them before defaulting to plan text
   2026-12-16: a student who highlighted just a date ("June 6, 1944") showed
   on the dashboard (CSV export, all strings) but the drill-down said "Could
   not load student."
+  **Since 2026-12-16 student Sources/Highlights tabs are plain text (`@`)**, so
+  new writes stay the string the student saved (a date-looking highlight, an
+  `=`-leading one). Every write to those tabs goes through
+  `upsertTextRowByKey_` / `setPlainTextValues_` after `ensurePlainTextTab_`
+  ([`03_utils.js`](apps-script/src/03_utils.js)); a new write path must too.
+  `ensurePlainTextTab_` heals an older tab on its first write, turning
+  already-coerced Date cells into the text they displayed (just switching
+  the format would make them date serials). Keep flattening Dates on reads
+  anyway: other tabs and not-yet-healed Sheets still return them. Headless:
+  `node apps-script/test/plain_text.node.test.js`.
 - **All `.js` files share ONE global namespace; a duplicate top-level
   `function name(){}` silently SHADOWS — the last-loaded file wins** (load order
   ≈ filename order, so `62_*` beats `52_*`). This bit the annotated bibliography:
