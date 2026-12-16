@@ -216,6 +216,8 @@ function findOrCreateSoloSheet_(actorEmail, project) {
   ensureHeaders_(getTab_(ss, TABS.META), HEADERS.META);
   ensureHeaders_(getTab_(ss, TABS.SOURCES), HEADERS.SOURCES);
   ensureHeaders_(getTab_(ss, TABS.HIGHLIGHTS), HEADERS.HIGHLIGHTS);
+  ensurePlainTextTab_(getTab_(ss, TABS.SOURCES), HEADERS.SOURCES.length);
+  ensurePlainTextTab_(getTab_(ss, TABS.HIGHLIGHTS), HEADERS.HIGHLIGHTS.length);
   // Populate Meta (single row). `class` is the placement class (informational
   // only now — the Sheet is resolved by (project,email), never by class); the
   // teacher is that class's teacher.

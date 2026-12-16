@@ -9,6 +9,7 @@ function upsertSource_(studentSheet, source) {
   validateSourcePayload_(source);
   const tab = getTab_(studentSheet, TABS.SOURCES);
   ensureHeaders_(tab, HEADERS.SOURCES);
+  ensurePlainTextTab_(tab, HEADERS.SOURCES.length);
 
   // If the row already exists, read it so we can PRESERVE the fields the
   // sidebar owns (citation form, annotation, primary/secondary, sourceType).
@@ -42,7 +43,7 @@ function upsertSource_(studentSheet, source) {
     createdAt: source.createdAt || (prior && prior.createdAt) || nowIso_(),
     scrapedExtra: source.scrapedExtra ? JSON.stringify(source.scrapedExtra) : '',
   };
-  upsertByKey_(tab, HEADERS.SOURCES, 'sourceId', row);
+  upsertTextRowByKey_(tab, HEADERS.SOURCES, 'sourceId', row);
 }
 
 function upsertHighlight_(studentSheet, highlight) {
@@ -60,7 +61,7 @@ function upsertHighlight_(studentSheet, highlight) {
     createdByEmail: highlight.createdByEmail,
     createdAt: highlight.createdAt || nowIso_(),
   };
-  upsertByKey_(tab, HEADERS.HIGHLIGHTS, 'highlightId', row);
+  upsertTextRowByKey_(tab, HEADERS.HIGHLIGHTS, 'highlightId', row);
 }
 
 function validateSourcePayload_(s) {

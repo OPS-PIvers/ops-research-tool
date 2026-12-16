@@ -153,6 +153,7 @@ function sidebarUpdateSource(patch) {
   if (!project) throw new Error('Unknown project ' + patch.projectId);
   const studentSheet = findOrCreateStudentSheet_(actorEmail, project);
   const tab = getTab_(studentSheet, TABS.SOURCES);
+  ensurePlainTextTab_(tab, HEADERS.SOURCES.length);
   const rowIdx = findRowByKey_(tab, HEADERS.SOURCES, 'sourceId', patch.sourceId);
   if (rowIdx < 0) throw new Error('source not found');
   const row = rowToObj_(HEADERS.SOURCES, tab.getRange(rowIdx, 1, 1, HEADERS.SOURCES.length).getValues()[0]);
@@ -178,7 +179,7 @@ function sidebarUpdateSource(patch) {
     row.annotation = patch.annotation || '';
     row.annotationLastEdited = nowIso_();
   }
-  upsertByKey_(tab, HEADERS.SOURCES, 'sourceId', row);
+  upsertTextRowByKey_(tab, HEADERS.SOURCES, 'sourceId', row);
   return { ok: true };
 }
 
@@ -197,6 +198,7 @@ function sidebarUpdateHighlight(patch) {
   if (!project) throw new Error('Unknown project ' + patch.projectId);
   const studentSheet = findOrCreateStudentSheet_(actorEmail, project);
   const tab = getTab_(studentSheet, TABS.HIGHLIGHTS);
+  ensurePlainTextTab_(tab, HEADERS.HIGHLIGHTS.length);
   const rowIdx = findRowByKey_(tab, HEADERS.HIGHLIGHTS, 'highlightId', patch.highlightId);
   if (rowIdx < 0) throw new Error('highlight not found');
   const row = rowToObj_(HEADERS.HIGHLIGHTS, tab.getRange(rowIdx, 1, 1, HEADERS.HIGHLIGHTS.length).getValues()[0]);
@@ -204,7 +206,7 @@ function sidebarUpdateHighlight(patch) {
   if (patch.primaryCategory !== undefined) row.primaryCategory = patch.primaryCategory || '';
   if (patch.secondaryCategory !== undefined) row.secondaryCategory = patch.secondaryCategory || '';
   if (patch.note !== undefined) row.note = patch.note || '';
-  upsertByKey_(tab, HEADERS.HIGHLIGHTS, 'highlightId', row);
+  upsertTextRowByKey_(tab, HEADERS.HIGHLIGHTS, 'highlightId', row);
   return { ok: true };
 }
 
@@ -284,6 +286,7 @@ function sidebarDeleteSource(projectId, sourceId) {
  */
 function deleteAllRowsWhere_(tab, headers, keyCol, keyValue) {
   if (tab.getLastRow() < 2) return 0;
+  ensurePlainTextTab_(tab, headers.length);
   const keyIdx = headers.indexOf(keyCol);
   if (keyIdx < 0) throw new Error('Unknown column ' + keyCol);
   const dataRows = tab.getRange(2, 1, tab.getLastRow() - 1, headers.length).getValues();
@@ -294,7 +297,7 @@ function deleteAllRowsWhere_(tab, headers, keyCol, keyValue) {
   // Clear the old data range, then write back the kept rows (if any).
   tab.getRange(2, 1, dataRows.length, headers.length).clearContent();
   if (kept.length > 0) {
-    tab.getRange(2, 1, kept.length, headers.length).setValues(kept);
+    setPlainTextValues_(tab.getRange(2, 1, kept.length, headers.length), kept);
   }
   return removed;
 }
@@ -328,13 +331,14 @@ function dedupeSourcesPersist_(studentSheet) {
  * filter-rewrite strategy of deleteAllRowsWhere_.
  */
 function rewriteTabRows_(tab, headers, objects) {
+  ensurePlainTextTab_(tab, headers.length);
   const lastRow = tab.getLastRow();
   if (lastRow >= 2) tab.getRange(2, 1, lastRow - 1, headers.length).clearContent();
   if (!objects || objects.length === 0) return;
   const rows = objects.map((obj) =>
     headers.map((h) => (obj[h] === null || obj[h] === undefined) ? '' : obj[h])
   );
-  tab.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  setPlainTextValues_(tab.getRange(2, 1, rows.length, headers.length), rows);
 }
 
 /**

@@ -205,6 +205,66 @@ function upsertByKey_(tab, headers, keyCol, obj) {
   }
 }
 
+// ------------------------------------------------------------
+// Student Sources / Highlights tabs are plain text.
+//
+// A value written with setValues/appendRow is parsed the way typed input is,
+// so a highlight of just "June 6, 1944" (or a scraped "2020-04-16") was
+// stored as a Date, not the text the student saved. Every Sources/Highlights
+// column is a string (ids, text, ISO timestamps, JSON), so those tabs get the
+// '@' (plain text) number format before anything is written to them.
+// ------------------------------------------------------------
+
+/**
+ * Make rows 2..max of a student Sources/Highlights tab plain text. Cheap when
+ * already done (one format read of the tab's bottom-right cell). The first
+ * time, cells Sheets already turned into Dates are rewritten as the text they
+ * display: switching their format alone would turn them into date serials.
+ */
+function ensurePlainTextTab_(tab, width) {
+  const maxRows = tab.getMaxRows();
+  if (maxRows < 2) return;
+  if (tab.getRange(maxRows, width).getNumberFormat() === '@') return;
+  const lastRow = tab.getLastRow();
+  let healed = null;
+  if (lastRow >= 2) {
+    const data = tab.getRange(2, 1, lastRow - 1, width);
+    const values = data.getValues();
+    const shown = data.getDisplayValues();
+    let changed = false;
+    healed = values.map((row, r) => row.map((v, c) => {
+      if (Object.prototype.toString.call(v) !== '[object Date]') return v;
+      changed = true;
+      return shown[r][c];
+    }));
+    if (!changed) healed = null;
+  }
+  tab.getRange(2, 1, maxRows - 1, width).setNumberFormat('@');
+  if (healed) tab.getRange(2, 1, healed.length, width).setValues(healed);
+}
+
+/** A value ready for a plain-text cell: Dates as yyyy-MM-dd, blanks as ''. */
+function plainTextCell_(v) {
+  if (v === null || v === undefined) return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return v;
+}
+
+/** setValues into a range as plain text. */
+function setPlainTextValues_(range, matrix) {
+  range.setNumberFormat('@').setValues(matrix.map((row) => row.map(plainTextCell_)));
+}
+
+/** upsertByKey_ for a student Sources/Highlights tab, stored as plain text. */
+function upsertTextRowByKey_(tab, headers, keyCol, obj) {
+  ensurePlainTextTab_(tab, headers.length);
+  const clean = {};
+  headers.forEach((h) => { clean[h] = plainTextCell_(obj[h]); });
+  upsertByKey_(tab, headers, keyCol, clean);
+}
+
 /** Tiny stable string hash (djb2) → base36. For cache-key fingerprints. */
 function shortHash_(str) {
   let h = 5381;
