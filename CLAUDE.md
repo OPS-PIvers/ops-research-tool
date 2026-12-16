@@ -1005,7 +1005,11 @@ These supersede or refine the spec — apply them before defaulting to plan text
   `sidebarGetProjectData`'s sources + highlights). `devDiagnoseSidebarData`
   (in [`99_dev.js`](apps-script/src/99_dev.js)) reproduces this server-side and
   flags Date-typed cells in the payload. Any NEW `google.script.run`-returning
-  read of raw Sheet rows needs the same treatment.
+  read of raw Sheet rows needs the same treatment. The teacher drill-downs
+  (`consoleGetStudentDetail`, `consoleGetGroupDashboard`) missed it until
+  2026-12-16: a student who highlighted just a date ("June 6, 1944") showed
+  on the dashboard (CSV export, all strings) but the drill-down said "Could
+  not load student."
 - **All `.js` files share ONE global namespace; a duplicate top-level
   `function name(){}` silently SHADOWS — the last-loaded file wins** (load order
   ≈ filename order, so `62_*` beats `52_*`). This bit the annotated bibliography:
