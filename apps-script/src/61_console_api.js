@@ -842,8 +842,12 @@ function consoleGetStudentDetail(projectId, studentEmail) {
   }
 
   const studentData = readStudentDataForActor_(studentEmail, projectId);   // one Sheet open
-  const sources = studentData.sources;
-  const highlights = studentData.highlights;
+  // Sheets turns a date-looking cell (a highlight of just "June 6, 1944", a
+  // scraped date) into a Date on read, and google.script.run hands the client
+  // null for any payload holding a Date: the drill-down then said "Could not
+  // load student." while the dashboard (CSV export, all strings) was fine.
+  const sources = studentData.sources.map(flattenRowDatesForTransfer_);
+  const highlights = studentData.highlights.map(flattenRowDatesForTransfer_);
 
   // Enrich each source: parsed citationFields, formattedCitation, completion flags,
   // and embedded highlights array filtered to that source.
@@ -1322,8 +1326,11 @@ function consoleGetGroupDashboard(projectId, groupId) {
   assertTeacherSeesGroup_(staff, actorEmail, project, located);
 
   const ss = located.spreadsheet;
-  const sources    = readAllAsObjects_(getTab_(ss, TABS.SOURCES),    HEADERS.SOURCES);
-  const highlights = readAllAsObjects_(getTab_(ss, TABS.HIGHLIGHTS), HEADERS.HIGHLIGHTS);
+  // Dates flattened for google.script.run, as in consoleGetStudentDetail.
+  const sources    = readAllAsObjects_(getTab_(ss, TABS.SOURCES),    HEADERS.SOURCES)
+    .map(flattenRowDatesForTransfer_);
+  const highlights = readAllAsObjects_(getTab_(ss, TABS.HIGHLIGHTS), HEADERS.HIGHLIGHTS)
+    .map(flattenRowDatesForTransfer_);
   const members    = currentMembers_(ss);
   const meta       = readGroupMeta_(ss);
 
